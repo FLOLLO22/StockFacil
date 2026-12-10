@@ -1,0 +1,62 @@
+# StockFácil: base de datos + API + frontend.
+# Solo el frontend publica un puerto, y SOLO en el host (prod 8050, test 8051): el Security Group no lo abre.
+# El acceso público entra por HTTPS a través del proxy inverso (proyecto Proxy/). La API y MySQL quedan en la red interna.
+# Test y prod conviven en la misma EC2 con nombres de proyecto distintos (-p stockfacil-test / -p stockfacil-prod);
+# por eso no hay container_name fijo: Docker antepone el nombre del proyecto a contenedores, volúmenes y red.
+name: stockfacil
+
+services:
+  stockfacil-db:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${ENV_DB_NAME}
+      MYSQL_USER: ${ENV_DB_USER}
+      MYSQL_PASSWORD: ${ENV_DB_PASS}
+      MYSQL_ROOT_PASSWORD: ${ENV_DB_ROOT_PASS}
+      TZ: UTC
+    volumes:
+      - stockfacil-db-data:/var/lib/mysql   # persiste aunque se recreen los contenedores
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u$$MYSQL_USER -p$$MYSQL_PASSWORD --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [stockfacil-net]
+
+  stockfacil-api:
+    build: ./service
+    restart: unless-stopped
+    environment:
+      ENV_SERVER_PORT: 8080
+      ENV_DB_HOST: stockfacil-db
+      ENV_DB_PORT: 3306
+      ENV_DB_NAME: ${ENV_DB_NAME}
+      ENV_DB_USER: ${ENV_DB_USER}
+      ENV_DB_PASS: ${ENV_DB_PASS}
+      ENV_JWT_SECRET: ${ENV_JWT_SECRET}
+      ENV_COOKIE_SECURE: ${ENV_COOKIE_SECURE:-false}
+      ENV_APP_TIMEZONE: ${ENV_APP_TIMEZONE:-America/Mexico_City}
+      JAVA_TOOL_OPTIONS: -Xss512k
+    depends_on:
+      stockfacil-db:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          memory: 768m
+    networks: [stockfacil-net]
+
+  stockfacil-web:
+    build: ./client
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT:-8050}:80"
+    depends_on: [stockfacil-api]
+    networks: [stockfacil-net]
+
+volumes:
+  stockfacil-db-data:
+
+networks:
+  stockfacil-net:
