@@ -39,8 +39,6 @@ export default function LoginPage() {
   return (
     <div className="auth-wrapper">
       <div className="card auth-card p-4">
-        <h1 className="h3 text-center mb-1"><i className="bi bi-box-seam me-2 text-success" aria-hidden="true" />StockFácil</h1>
-        <p className="text-center text-secondary mb-4">Inicia sesión para continuar</p>
         <ErrorAlert error={error} />
         <form onSubmit={submit} noValidate>
           <Field id="email" label="Correo electrónico" error={errors.email}>
@@ -57,9 +55,6 @@ export default function LoginPage() {
         </form>
         <p className="text-center small mt-3 mb-0">
           ¿Tienes un negocio nuevo? <Link to="/registro">Regístralo aquí</Link>
-        </p>
-        <p className="text-center small text-secondary mt-2 mb-0">
-          ¿Olvidaste tu contraseña? Pide al administrador de tu negocio que la restablezca.
         </p>
       </div>
     </div>
