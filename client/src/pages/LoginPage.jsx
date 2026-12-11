@@ -56,6 +56,7 @@ export default function LoginPage() {
         <p className="text-center small mt-3 mb-0">
           ¿Tienes un negocio nuevo? <Link to="/registro">Regístralo aquí</Link>
         </p>
+        <span></span>
       </div>
     </div>
   );
